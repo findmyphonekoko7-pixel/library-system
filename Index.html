@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Sarabun,Tahoma,sans-serif;background:#f1f4f7;color:#1d2733;line-height:1.5;font-size:16px}
+header{background:#17455c;color:#fff;padding:14px 16px}
+header h1{font-size:20px;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #dde3e8}
+nav button{background:#e7edf1;color:#17455c}
+nav button.on{background:#17455c;color:#fff}
+main{max-width:640px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:10px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
+.card b{display:block}
+.muted{color:#5d6b78;font-size:14px}
+label{display:block;margin-bottom:10px}
+input{display:block;width:100%;padding:10px;border:1px solid #b9c4cd;border-radius:6px;font:inherit}
+button{background:#1b7f79;color:#fff;border:0;border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5}
+.tag{display:inline-block;border-radius:12px;padding:1px 10px;font-size:14px;margin:6px 8px 0 0}
+.yes{background:#d9f2e2;color:#17663a}.no{background:#fde2e0;color:#9b251d}
+#msg{margin:0 0 10px;padding:10px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><h1>📚 ระบบยืม-คืนหนังสือ</h1><div id="who"></div></header>
+<nav id="nav"></nav>
+<main><p id="msg" hidden></p><div id="view"></div></main>
+<script>
+var session = null, current = 'home';
+function $(id) { return document.getElementById(id); }
+// สร้าง element ด้วย textContent เพื่อไม่ให้ข้อความจากฐานข้อมูลถูกรันเป็นโค้ด
+function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function card(lines) { var c = el('div', '', 'card'); c.appendChild(el('b', lines[0])); lines.slice(1).forEach(function (t) { c.appendChild(el('div', t, 'muted')); }); return c; }
+function message(text, ok) { var m = $('msg'); m.hidden = !text; m.textContent = text || ''; m.className = ok ? 'yes' : 'no'; if (text) window.scrollTo(0, 0); }
+function call(name, args, done, button, failed) {
+  if (button) button.disabled = true;
+  var run = google.script.run.withSuccessHandler(function (r) { if (button) button.disabled = false; done(r); })
+    .withFailureHandler(function (e) {
+      if (button) button.disabled = false;
+      var text = e.message.replace(/^Error: /, '');
+      if (text === 'กรุณาเข้าสู่ระบบใหม่') { session = null; go('login'); }
+      message(text);
+      if (failed) failed();
+    });
+  run[name].apply(run, args);
+}
+function menu() {
+  var items = [['home', 'หน้าหลัก'], ['books', 'รายการหนังสือ']];
+  if (!session) items.push(['register', 'สมัครสมาชิก'], ['login', 'เข้าสู่ระบบ'], ['admin', 'ผู้ดูแลระบบ']);
+  else if (session.role === 'member') items.push(['borrow', 'ยืม'], ['return', 'คืน'], ['history', 'ประวัติ'], ['logout', 'ออกจากระบบ']);
+  else items.push(['members', 'สมาชิก'], ['addbook', 'เพิ่มหนังสือ'], ['borrowed', 'ถูกยืม'], ['logout', 'ออกจากระบบ']);
+  $('nav').textContent = '';
+  items.forEach(function (i) { var b = el('button', i[1], i[0] === current ? 'on' : ''); b.onclick = function () { go(i[0]); }; $('nav').appendChild(b); });
+  $('who').textContent = session ? 'ผู้ใช้: ' + session.name : '';
+}
+function go(page) {
+  if (page === 'logout') { call('logout', [session.token], function () {}); session = null; page = 'home'; }
+  current = page; message(''); menu(); $('view').textContent = ''; pages[page]();
+}
+// แสดงรายการ โดยไม่เขียนทับหน้าจอถ้าผู้ใช้เปลี่ยนหน้าไปแล้ว
+function list(title, fn, args, draw, empty) {
+  var page = current, view = $('view');
+  view.textContent = 'กำลังโหลด...';
+  call(fn, args, function (rows) {
+    if (page !== current) return;
+    view.textContent = ''; view.appendChild(el('h2', title));
+    var shown = 0;
+    rows.forEach(function (r) { var c = draw(r); if (c) { view.appendChild(c); shown++; } });
+    if (!shown) view.appendChild(el('p', empty));
+  }, null, function () {
+    if (page !== current) return;
+    view.textContent = '';
+    var retry = el('button', 'ลองใหม่'); retry.onclick = function () { go(page); }; view.appendChild(retry);
+  });
+}
+function form(title, fields, submit, onSubmit) {
+  var view = $('view'), f = el('form', '', 'card');
+  view.appendChild(el('h2', title));
+  fields.forEach(function (d) {
+    var l = el('label', d[1]), i = el('input');
+    i.name = d[0]; i.type = d[2] || 'text'; i.required = d[3] !== false; i.maxLength = d[4] || 100;
+    l.appendChild(i); f.appendChild(l);
+  });
+  var b = el('button', submit); f.appendChild(b);
+  f.onsubmit = function (ev) {
+    ev.preventDefault(); message('');
+    var data = {}; fields.forEach(function (d) { data[d[0]] = f.elements[d[0]].value; });
+    onSubmit(data, b, f);
+  };
+  view.appendChild(f);
+}
+function loginPage(role, title) {
+  form(title, [['username', 'ชื่อผู้ใช้'], ['password', 'รหัสผ่าน', 'password']], 'เข้าสู่ระบบ', function (d, b) {
+    call('login', [d.username, d.password, role], function (s) { session = s; go(role === 'admin' ? 'members' : 'books'); }, b);
+  });
+}
+function bookCard(book, canBorrow) {
+  var c = card([book.title, 'ผู้แต่ง: ' + book.author, 'หมวดหมู่: ' + (book.category || '-')]);
+  c.appendChild(el('span', book.available ? 'ว่าง (ยืมได้)' : 'ถูกยืมแล้ว', 'tag ' + (book.available ? 'yes' : 'no')));
+  if (canBorrow && book.available) {
+    var b = el('button', 'ยืมเล่มนี้');
+    b.onclick = function () {
+      if (!confirm('ยืนยันการยืม "' + book.title + '" ?')) return;
+      call('borrowBook', [session.token, book.id], function (m) { go('return'); message(m, true); }, b);
+    };
+    c.appendChild(b);
+  }
+  return c;
+}
+function loanCard(l, showBorrower) {
+  var lines = [l.title, 'วันที่ยืม: ' + l.borrow_date, 'กำหนดคืน: ' + l.due_date];
+  if (showBorrower) lines.push('ผู้ยืม: ' + l.borrower + ' ' + l.phone);
+  var c = card(lines);
+  if (l.return_date) c.appendChild(el('span', 'คืนแล้ว ' + l.return_date, 'tag yes'));
+  else c.appendChild(el('span', l.overdue ? 'เกินกำหนด' : 'กำลังยืม', 'tag no'));
+  return c;
+}
+var pages = {
+  home: function () {
+    var v = $('view');
+    v.appendChild(card(['ยินดีต้อนรับ', 'ค้นดูหนังสือได้ทันที สมาชิกเข้าสู่ระบบเพื่อยืมและคืนหนังสือ', 'ยืมได้ครั้งละ 7 วันต่อเล่ม']));
+    var b = el('button', 'ดูรายการหนังสือ'); b.onclick = function () { go('books'); }; v.appendChild(b);
+  },
+  books: function () { list('รายการหนังสือทั้งหมด', 'getBooks', [], function (b) { return bookCard(b, session && session.role === 'member'); }, 'ยังไม่มีหนังสือ'); },
+  borrow: function () { list('ยืมหนังสือ', 'getBooks', [], function (b) { return b.available && bookCard(b, true); }, 'ไม่มีหนังสือว่าง'); },
+  'return': function () {
+    list('คืนหนังสือ', 'getMyLoans', [session.token], function (l) {
+      if (l.return_date) return null;
+      var c = loanCard(l), b = el('button', 'คืนหนังสือ');
+      b.onclick = function () {
+        if (!confirm('ยืนยันการคืน "' + l.title + '" ?')) return;
+        call('returnBook', [session.token, l.id], function (m) { go('return'); message(m, true); }, b);
+      };
+      c.appendChild(b); return c;
+    }, 'ไม่มีหนังสือที่ต้องคืน');
+  },
+  history: function () { list('ประวัติการยืมคืน', 'getMyLoans', [session.token], function (l) { return loanCard(l); }, 'ยังไม่มีประวัติ'); },
+  register: function () {
+    form('สมัครสมาชิก', [['username', 'ชื่อผู้ใช้ (a-z 0-9 _)', 'text', true, 30], ['password', 'รหัสผ่าน (8 ตัวขึ้นไป)', 'password', true, 64],
+      ['full_name', 'ชื่อ-นามสกุล'], ['email', 'อีเมล', 'email'], ['phone', 'เบอร์โทร (ไม่บังคับ)', 'tel', false, 10]], 'สมัครสมาชิก', function (d, b) {
+      call('register', [d], function (m) { go('login'); message(m, true); }, b);
+    });
+  },
+  login: function () { loginPage('member', 'เข้าสู่ระบบสมาชิก'); },
+  admin: function () { loginPage('admin', 'เข้าสู่ระบบผู้ดูแลระบบ'); },
+  members: function () { list('ข้อมูลสมาชิก', 'getMembers', [session.token], function (m) { return card([m.name, 'ชื่อผู้ใช้: ' + m.username, 'อีเมล: ' + m.email, 'โทร: ' + (m.phone || '-'), 'สมัครเมื่อ: ' + m.created]); }, 'ยังไม่มีสมาชิก'); },
+  addbook: function () {
+    form('เพิ่มรายการหนังสือ', [['title', 'ชื่อหนังสือ', 'text', true, 200], ['author', 'ผู้แต่ง'], ['category', 'หมวดหมู่', 'text', false, 50]], 'บันทึก', function (d, b, f) {
+      call('addBook', [session.token, d], function (m) { f.reset(); message(m, true); }, b);
+    });
+  },
+  borrowed: function () { list('หนังสือที่ถูกยืม', 'getBorrowed', [session.token], function (l) { return loanCard(l, true); }, 'ไม่มีหนังสือที่ถูกยืม'); }
+};
+go('home');
+</script>
+</body>
+</html>
