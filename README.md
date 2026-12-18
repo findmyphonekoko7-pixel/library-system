@@ -1,3 +1,3 @@
-# ระบบยืม-คืนหนังสือ (Google Apps Script + Google Sheets)
+# ระบบยืม-คืนหนังสือ
 
 
