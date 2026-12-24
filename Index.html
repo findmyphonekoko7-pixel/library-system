@@ -3,44 +3,210 @@
 <head>
 <meta charset="utf-8">
 <base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Sarabun,Tahoma,sans-serif;background:#f1f4f7;color:#1d2733;line-height:1.5;font-size:16px}
-header{background:#17455c;color:#fff;padding:14px 16px}
-header h1{font-size:20px;margin:0}
-nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #dde3e8}
-nav button{background:#e7edf1;color:#17455c}
-nav button.on{background:#17455c;color:#fff}
-main{max-width:640px;margin:auto;padding:14px}
-.card{background:#fff;border-radius:10px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
-.card b{display:block}
-.muted{color:#5d6b78;font-size:14px}
-label{display:block;margin-bottom:10px}
-input{display:block;width:100%;padding:10px;border:1px solid #b9c4cd;border-radius:6px;font:inherit}
-button{background:#1b7f79;color:#fff;border:0;border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}
-button:disabled{opacity:.5}
-.tag{display:inline-block;border-radius:12px;padding:1px 10px;font-size:14px;margin:6px 8px 0 0}
-.yes{background:#d9f2e2;color:#17663a}.no{background:#fde2e0;color:#9b251d}
-#msg{margin:0 0 10px;padding:10px;border-radius:6px}
+:root{
+  --bg:#f5f6fb;--surface:#fff;--surface2:#eef0f8;--text:#161a2e;--muted:#5f667f;--line:#e2e5f0;
+  --brand:#4f46e5;--brand-ink:#fff;--brand-soft:#e8e7ff;
+  --ok:#0f7a4d;--ok-bg:#d8f5e6;--bad:#b3261e;--bad-bg:#fde4e2;--warn:#8a5a00;--warn-bg:#fff0cf;
+  --shadow:0 1px 2px rgba(22,26,46,.06),0 6px 20px rgba(22,26,46,.06);
+  --radius:16px;--nav-h:64px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1020;--surface:#171a30;--surface2:#20243e;--text:#edeffa;--muted:#9aa1bd;--line:#2a2f4d;
+  --brand:#8b84ff;--brand-ink:#0e1020;--brand-soft:#26244f;
+  --ok:#5be3a3;--ok-bg:#12382a;--bad:#ff9d96;--bad-bg:#3d1c1b;--warn:#ffd27a;--warn-bg:#3a2d0f;
+  --shadow:0 1px 2px #0006,0 6px 20px #0004;}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Noto Sans Thai",Sarabun,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;min-height:100vh}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+
+/* โครงหน้า: มือถือ = แถบล่าง, แท็บเล็ต/จอใหญ่ = แถบข้าง */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));
+  background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#a855f7);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px;stroke:#fff}
+.top h1{font-size:18px;font-weight:700;line-height:1.2}
+.top small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.who{margin-left:auto;display:none;align-items:center;gap:8px;background:var(--surface2);padding:5px 12px 5px 5px;border-radius:99px;font-size:14px;max-width:55%}
+.who.on{display:flex}
+.who i{width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-style:normal;font-weight:600;font-size:13px;flex:none}
+.who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  background:var(--surface);border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border:0;border-radius:12px;background:none;color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap}
+nav button svg{width:22px;height:22px;stroke:currentColor}
+nav button.on{color:var(--brand);background:var(--brand-soft)}
+main{max-width:980px;margin:0 auto;padding:20px 16px calc(var(--nav-h) + 32px + env(safe-area-inset-bottom))}
+@media (min-width:860px){
+  nav{top:0;bottom:0;right:auto;width:228px;flex-direction:column;gap:4px;padding:84px 14px 16px;border-top:0;border-right:1px solid var(--line);overflow:auto}
+  nav button{flex:none;flex-direction:row;gap:12px;font-size:15px;padding:11px 14px;width:100%;justify-content:flex-start}
+  .top,main{margin-left:228px}
+  .top{position:fixed;left:0;right:0;margin-left:0;z-index:40;background:var(--surface)}
+  .who{max-width:320px}
+  main{padding-top:92px;padding-bottom:48px;max-width:none;margin-left:228px}
+  main>*{max-width:980px;margin-left:auto;margin-right:auto}
+}
+
+/* ส่วนประกอบ */
+.page-title{font-size:24px;font-weight:700;margin-bottom:4px}
+.page-sub{color:var(--muted);margin-bottom:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.row{display:flex;gap:14px;align-items:flex-start}
+.cover{width:54px;height:72px;border-radius:8px 12px 12px 8px;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;box-shadow:inset 5px 0 0 #0003,0 3px 8px #0003}
+.avatar{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;font-size:16.5px;line-height:1.35;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.meta b{color:var(--text);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 11px;font-size:13px;font-weight:600;margin-top:8px}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.actions{margin-top:12px;display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:11px 18px;min-height:44px;background:var(--brand);color:var(--brand-ink);font-weight:600;cursor:pointer;transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--surface2);color:var(--text)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.danger{background:var(--bad-bg);color:var(--bad)}
+.actions{flex-wrap:wrap}
+.btn.sm{min-height:38px;padding:8px 16px;font-size:14.5px}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.search{flex:1 1 240px;position:relative}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:var(--muted)}
+.search input{padding-left:42px}
+.seg{display:flex;background:var(--surface2);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:9px;color:var(--muted);font-weight:500;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+
+.field{display:block;margin-bottom:14px;font-weight:500;font-size:14.5px}
+.field span{display:block;margin-bottom:6px}
+input{display:block;width:100%;padding:12px 14px;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-size:16px}
+input:focus{border-color:var(--brand);outline:0;box-shadow:0 0 0 4px var(--brand-soft)}
+.form{max-width:460px}
+.hint{color:var(--muted);font-size:13px;margin-top:12px;text-align:center}
+
+.hero{border-radius:24px;padding:28px 22px;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed 60%,#c026d3);position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero::after{content:"";position:absolute;right:-50px;top:-50px;width:200px;height:200px;border-radius:50%;background:#fff2}
+.hero h2{font-size:26px;font-weight:700;line-height:1.25;position:relative}
+.hero p{opacity:.92;margin:8px 0 18px;position:relative;max-width:34ch}
+.hero .btn{background:#fff;color:#4338ca;position:relative}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 10px;text-align:center}
+.stat b{display:block;font-size:26px;font-weight:700;line-height:1.2}
+.stat span{color:var(--muted);font-size:13px}
+.steps{display:grid;gap:10px;margin-top:6px}
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.empty svg{width:56px;height:56px;stroke:var(--muted);opacity:.6;margin-bottom:8px}
+.sk{height:104px;border-radius:var(--radius);background:linear-gradient(90deg,var(--surface) 25%,var(--surface2) 50%,var(--surface) 75%);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+
+#msg{position:fixed;z-index:60;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,-12px);opacity:0;pointer-events:none;max-width:min(92vw,460px);width:max-content;
+  padding:12px 18px;border-radius:14px;font-weight:500;box-shadow:0 10px 30px #0004;transition:.25s}
+#msg.show{opacity:1;transform:translate(-50%,0)}
+#msg.ok{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+#msg.err{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+
+#modal,#modal2{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;background:#0008;padding:16px}
+#modal.show,#modal2.show{display:flex}
+.sheet{background:var(--surface);border-radius:22px;padding:22px;width:100%;max-width:400px;box-shadow:0 20px 60px #0006;animation:up .2s ease-out}
+.sheet h3{font-size:18px;margin-bottom:6px}.sheet p{color:var(--muted);margin-bottom:18px;overflow-wrap:anywhere}
+.sheet .actions{margin:0}.sheet .btn{flex:1}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+@media (min-width:600px){#modal,#modal2{align-items:center}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>📚 ระบบยืม-คืนหนังสือ</h1><div id="who"></div></header>
-<nav id="nav"></nav>
-<main><p id="msg" hidden></p><div id="view"></div></main>
+<header class="top">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
+  <h1>ห้องสมุดออนไลน์<small>ระบบยืม-คืนหนังสือ</small></h1>
+  <div class="who" id="who"><i id="ava"></i><span id="whoName"></span></div>
+</header>
+<nav id="nav" aria-label="เมนูหลัก"></nav>
+<main><div id="view" aria-live="polite"></div></main>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="sheet"><h3 id="mTitle"></h3><p id="mText"></p>
+  <div class="actions"><button class="btn ghost" id="mNo">ยกเลิก</button><button class="btn" id="mYes">ยืนยัน</button></div></div></div>
+
+<div id="modal2" role="dialog" aria-modal="true"><div class="sheet"><h3 id="fTitle"></h3><form id="fForm"></form></div></div>
 <script>
-var session = null, current = 'home';
+var session = null, current = 'home', msgTimer = null;
 function $(id) { return document.getElementById(id); }
-// สร้าง element ด้วย textContent เพื่อไม่ให้ข้อความจากฐานข้อมูลถูกรันเป็นโค้ด
-function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
-function card(lines) { var c = el('div', '', 'card'); c.appendChild(el('b', lines[0])); lines.slice(1).forEach(function (t) { c.appendChild(el('div', t, 'muted')); }); return c; }
-function message(text, ok) { var m = $('msg'); m.hidden = !text; m.textContent = text || ''; m.className = ok ? 'yes' : 'no'; if (text) window.scrollTo(0, 0); }
+// สร้าง element ด้วย textContent เสมอ เพื่อไม่ให้ข้อความจากฐานข้อมูลถูกรันเป็นโค้ด
+function el(tag, text, cls) { var e = document.createElement(tag); if (text != null && text !== '') e.textContent = text; if (cls) e.className = cls; return e; }
+function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+
+var ICON = {
+  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  books: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  borrow: '<path d="M12 5v14M5 12h14"/>',
+  'return': '<path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  register: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+  admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  members: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>',
+  addbook: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  borrowed: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  empty: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M9 8h6"/>'
+};
+function icon(name) {
+  var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke-width', '1.9');
+  s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICON[name]; return s;
+}
+var PALETTE = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#a855f7', '#ec4899', '#14b8a6'];
+function colorOf(t) { var h = 0; String(t).split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return PALETTE[h % PALETTE.length]; }
+function initial(t) { var m = String(t).match(/[\u0E01-\u0E2E\u0E00-\u0E7FA-Za-z0-9]/); return m ? m[0] : '?'; }
+
+function message(text, ok) {
+  var m = $('msg'); clearTimeout(msgTimer);
+  if (!text) { m.className = ''; return; }
+  m.textContent = text; m.className = 'show ' + (ok ? 'ok' : 'err');
+  msgTimer = setTimeout(function () { m.className = ''; }, 5000);
+}
+function confirmBox(title, text, yes) {
+  $('mTitle').textContent = title; $('mText').textContent = text;
+  var box = $('modal'); box.className = 'show'; $('mYes').focus();
+  function close() { box.className = ''; $('mYes').onclick = $('mNo').onclick = box.onclick = null; }
+  $('mYes').onclick = function () { close(); yes(); };
+  $('mNo').onclick = close;
+  box.onclick = function (e) { if (e.target === box) close(); };
+}
+function formBox(title, fields, submit, onSubmit) {
+  var box = $('modal2'), f = $('fForm'); $('fTitle').textContent = title; f.textContent = '';
+  fields.forEach(function (d) { field(f, d); });
+  var a = el('div', '', 'actions'), no = el('button', 'ยกเลิก', 'btn ghost'), ok = el('button', submit, 'btn'); no.type = 'button';
+  add(a, no, ok); f.appendChild(a);
+  function close() { box.className = ''; box.onclick = null; }
+  no.onclick = close; box.onclick = function (e) { if (e.target === box) close(); };
+  f.onsubmit = function (ev) {
+    ev.preventDefault();
+    var data = {}; fields.forEach(function (d) { data[d[0]] = f.elements[d[0]].value; });
+    onSubmit(data, ok, close);
+  };
+  box.className = 'show'; f.elements[fields[0][0]].focus();
+}
 function call(name, args, done, button, failed) {
   if (button) button.disabled = true;
   var run = google.script.run.withSuccessHandler(function (r) { if (button) button.disabled = false; done(r); })
     .withFailureHandler(function (e) {
       if (button) button.disabled = false;
-      var text = e.message.replace(/^Error: /, '');
+      var text = String(e && e.message || e).replace(/^Error: /, '');
       if (text === 'กรุณาเข้าสู่ระบบใหม่') { session = null; go('login'); }
       message(text);
       if (failed) failed();
@@ -48,111 +214,197 @@ function call(name, args, done, button, failed) {
   run[name].apply(run, args);
 }
 function menu() {
-  var items = [['home', 'หน้าหลัก'], ['books', 'รายการหนังสือ']];
+  var items = [['home', 'หน้าหลัก'], ['books', 'หนังสือ']];
   if (!session) items.push(['register', 'สมัครสมาชิก'], ['login', 'เข้าสู่ระบบ'], ['admin', 'ผู้ดูแลระบบ']);
   else if (session.role === 'member') items.push(['borrow', 'ยืม'], ['return', 'คืน'], ['history', 'ประวัติ'], ['logout', 'ออกจากระบบ']);
   else items.push(['members', 'สมาชิก'], ['addbook', 'เพิ่มหนังสือ'], ['borrowed', 'ถูกยืม'], ['logout', 'ออกจากระบบ']);
-  $('nav').textContent = '';
-  items.forEach(function (i) { var b = el('button', i[1], i[0] === current ? 'on' : ''); b.onclick = function () { go(i[0]); }; $('nav').appendChild(b); });
-  $('who').textContent = session ? 'ผู้ใช้: ' + session.name : '';
+  var nav = $('nav'); nav.textContent = '';
+  items.forEach(function (i) {
+    var b = el('button'); b.type = 'button'; if (i[0] === current) { b.className = 'on'; b.setAttribute('aria-current', 'page'); }
+    add(b, icon(i[0]), el('span', i[1])); b.onclick = function () { go(i[0]); }; nav.appendChild(b);
+  });
+  $('who').className = session ? 'who on' : 'who';
+  if (session) { $('whoName').textContent = session.name; $('ava').textContent = initial(session.name); }
 }
 function go(page) {
   if (page === 'logout') { call('logout', [session.token], function () {}); session = null; page = 'home'; }
-  current = page; message(''); menu(); $('view').textContent = ''; pages[page]();
+  current = page; message(''); menu(); $('view').textContent = ''; window.scrollTo(0, 0); pages[page]();
 }
-// แสดงรายการ โดยไม่เขียนทับหน้าจอถ้าผู้ใช้เปลี่ยนหน้าไปแล้ว
-function list(title, fn, args, draw, empty) {
-  var page = current, view = $('view');
-  view.textContent = 'กำลังโหลด...';
-  call(fn, args, function (rows) {
-    if (page !== current) return;
-    view.textContent = ''; view.appendChild(el('h2', title));
-    var shown = 0;
-    rows.forEach(function (r) { var c = draw(r); if (c) { view.appendChild(c); shown++; } });
-    if (!shown) view.appendChild(el('p', empty));
-  }, null, function () {
-    if (page !== current) return;
-    view.textContent = '';
-    var retry = el('button', 'ลองใหม่'); retry.onclick = function () { go(page); }; view.appendChild(retry);
-  });
+function head(title, sub) { var v = $('view'); add(v, el('h2', title, 'page-title')); if (sub) add(v, el('p', sub, 'page-sub')); }
+function skeleton() { var g = el('div', '', 'grid'); for (var i = 0; i < 4; i++) g.appendChild(el('div', '', 'sk')); return g; }
+function emptyBox(text) { var d = el('div', '', 'empty'); add(d, icon('empty'), el('p', text)); return d; }
+function retryBox(page) { var d = el('div', '', 'empty'); var b = el('button', 'ลองใหม่', 'btn'); b.onclick = function () { go(page); }; add(d, el('p', 'โหลดข้อมูลไม่สำเร็จ'), b); return d; }
+
+// โหลดข้อมูลจากเซิร์ฟเวอร์ แล้วเรียก render เฉพาะเมื่อผู้ใช้ยังอยู่หน้าเดิม
+function load(fn, args, render) {
+  var page = current, slot = el('div'); slot.appendChild(skeleton()); $('view').appendChild(slot);
+  call(fn, args, function (rows) { if (page === current) { slot.textContent = ''; render(slot, rows); } }, null,
+    function () { if (page === current) { slot.textContent = ''; slot.appendChild(retryBox(page)); } });
 }
-function form(title, fields, submit, onSubmit) {
-  var view = $('view'), f = el('form', '', 'card');
-  view.appendChild(el('h2', title));
-  fields.forEach(function (d) {
-    var l = el('label', d[1]), i = el('input');
-    i.name = d[0]; i.type = d[2] || 'text'; i.required = d[3] !== false; i.maxLength = d[4] || 100;
-    l.appendChild(i); f.appendChild(l);
-  });
-  var b = el('button', submit); f.appendChild(b);
+function grid(slot, rows, draw, empty) {
+  var g = el('div', '', 'grid'), n = 0;
+  rows.forEach(function (r) { var c = draw(r); if (c) { g.appendChild(c); n++; } });
+  slot.appendChild(n ? g : emptyBox(empty));
+}
+function field(f, d) {
+  var l = el('label', '', 'field'), i = el('input');
+  i.name = d[0]; i.type = d[2] || 'text'; i.required = d[3] !== false; i.maxLength = d[4] || 100;
+  if (d[6] != null) i.value = d[6];
+  if (d[5]) i.autocomplete = d[5]; if (d[2] === 'tel') i.inputMode = 'tel';
+  add(l, el('span', d[1]), i); f.appendChild(l);
+}
+function form(title, sub, fields, submit, onSubmit, note) {
+  head(title, sub);
+  var f = el('form', '', 'card form'); f.noValidate = false;
+  fields.forEach(function (d) { field(f, d); });
+  var b = el('button', submit, 'btn full'); add(f, b); if (note) f.appendChild(el('p', note, 'hint'));
   f.onsubmit = function (ev) {
     ev.preventDefault(); message('');
     var data = {}; fields.forEach(function (d) { data[d[0]] = f.elements[d[0]].value; });
     onSubmit(data, b, f);
   };
-  view.appendChild(f);
+  $('view').appendChild(f);
 }
-function loginPage(role, title) {
-  form(title, [['username', 'ชื่อผู้ใช้'], ['password', 'รหัสผ่าน', 'password']], 'เข้าสู่ระบบ', function (d, b) {
+function loginPage(role, title, sub) {
+  form(title, sub, [['username', 'ชื่อผู้ใช้', 'text', true, 30, 'username'], ['password', 'รหัสผ่าน', 'password', true, 64, 'current-password']], 'เข้าสู่ระบบ', function (d, b) {
     call('login', [d.username, d.password, role], function (s) { session = s; go(role === 'admin' ? 'members' : 'books'); }, b);
   });
 }
-function bookCard(book, canBorrow) {
-  var c = card([book.title, 'ผู้แต่ง: ' + book.author, 'หมวดหมู่: ' + (book.category || '-')]);
-  c.appendChild(el('span', book.available ? 'ว่าง (ยืมได้)' : 'ถูกยืมแล้ว', 'tag ' + (book.available ? 'yes' : 'no')));
+function bookCard(book, canBorrow, admin) {
+  var c = el('div', '', 'card'), r = el('div', '', 'row'), cv = el('div', initial(book.title), 'cover'), t = el('div', '', 'grow');
+  cv.style.background = 'linear-gradient(145deg,' + colorOf(book.title) + ',' + colorOf(book.author) + ')';
+  add(t, el('div', book.title, 'name'), el('div', book.author, 'meta'), el('div', book.category || 'ไม่ระบุหมวดหมู่', 'meta'),
+    el('span', book.available ? 'ว่าง (ยืมได้)' : 'ถูกยืมแล้ว', 'chip ' + (book.available ? 'ok' : 'bad')));
+  add(r, cv, t); c.appendChild(r);
   if (canBorrow && book.available) {
-    var b = el('button', 'ยืมเล่มนี้');
+    var b = el('button', 'ยืมเล่มนี้', 'btn sm'), a = el('div', '', 'actions');
     b.onclick = function () {
-      if (!confirm('ยืนยันการยืม "' + book.title + '" ?')) return;
-      call('borrowBook', [session.token, book.id], function (m) { go('return'); message(m, true); }, b);
+      confirmBox('ยืนยันการยืม', '"' + book.title + '" ยืมได้ 7 วัน', function () {
+        call('borrowBook', [session.token, book.id], function (m) { go('return'); message(m, true); }, b);
+      });
     };
-    c.appendChild(b);
+    add(a, b); c.appendChild(a);
+  }
+  if (admin) {
+    var a2 = el('div', '', 'actions'), eb = el('button', 'แก้ไข', 'btn ghost sm'), db = el('button', 'ลบ', 'btn danger sm');
+    eb.onclick = function () {
+      formBox('แก้ไขหนังสือ', [['title', 'ชื่อหนังสือ', 'text', true, 200, null, book.title], ['author', 'ผู้แต่ง', 'text', true, 100, null, book.author],
+        ['category', 'หมวดหมู่ (ไม่บังคับ)', 'text', false, 50, null, book.category]], 'บันทึก', function (d, b, close) {
+        call('updateBook', [session.token, book.id, d], function (m) { close(); go('books'); message(m, true); }, b);
+      });
+    };
+    db.onclick = function () {
+      confirmBox('ลบหนังสือ?', '"' + book.title + '" จะถูกลบพร้อมประวัติการยืมของเล่มนี้ และกู้คืนไม่ได้', function () {
+        call('deleteBook', [session.token, book.id], function (m) { go('books'); message(m, true); }, db);
+      });
+    };
+    add(a2, eb, db); c.appendChild(a2);
   }
   return c;
 }
 function loanCard(l, showBorrower) {
-  var lines = [l.title, 'วันที่ยืม: ' + l.borrow_date, 'กำหนดคืน: ' + l.due_date];
-  if (showBorrower) lines.push('ผู้ยืม: ' + l.borrower + ' ' + l.phone);
-  var c = card(lines);
-  if (l.return_date) c.appendChild(el('span', 'คืนแล้ว ' + l.return_date, 'tag yes'));
-  else c.appendChild(el('span', l.overdue ? 'เกินกำหนด' : 'กำลังยืม', 'tag no'));
-  return c;
+  var c = el('div', '', 'card'), r = el('div', '', 'row'), cv = el('div', initial(l.title), 'cover'), t = el('div', '', 'grow');
+  cv.style.background = 'linear-gradient(145deg,' + colorOf(l.title) + ',' + colorOf(l.title + 'x') + ')';
+  add(t, el('div', l.title, 'name'));
+  if (showBorrower) add(t, el('div', 'ผู้ยืม: ' + l.borrower + (l.phone ? ' · ' + l.phone : ''), 'meta'));
+  add(t, el('div', 'ยืม ' + l.borrow_date + '  ·  กำหนดคืน ' + l.due_date, 'meta'));
+  if (l.return_date) add(t, el('span', 'คืนแล้ว ' + l.return_date, 'chip ok'));
+  else add(t, el('span', l.overdue ? 'เกินกำหนด' : 'กำลังยืม', 'chip ' + (l.overdue ? 'bad' : 'warn')));
+  add(r, cv, t); c.appendChild(r); return c;
 }
+function personCard(m) {
+  var c = el('div', '', 'card'), r = el('div', '', 'row'), a = el('div', initial(m.name), 'avatar'), t = el('div', '', 'grow');
+  a.style.background = colorOf(m.username);
+  add(t, el('div', m.name, 'name'), el('div', '@' + m.username, 'meta'), el('div', m.email, 'meta'),
+    el('div', 'โทร ' + (m.phone || '-') + '  ·  สมัครเมื่อ ' + m.created, 'meta'));
+  add(r, a, t); c.appendChild(r); return c;
+}
+
 var pages = {
   home: function () {
-    var v = $('view');
-    v.appendChild(card(['ยินดีต้อนรับ', 'ค้นดูหนังสือได้ทันที สมาชิกเข้าสู่ระบบเพื่อยืมและคืนหนังสือ', 'ยืมได้ครั้งละ 7 วันต่อเล่ม']));
-    var b = el('button', 'ดูรายการหนังสือ'); b.onclick = function () { go('books'); }; v.appendChild(b);
+    var v = $('view'), h = el('div', '', 'hero');
+    add(h, el('h2', 'ค้นหา ยืม และคืนหนังสือได้ทุกที่'), el('p', 'ดูสถานะหนังสือแบบเรียลไทม์ ยืมได้ครั้งละ 7 วันต่อเล่ม'));
+    var b = el('button', 'ดูรายการหนังสือ', 'btn'); b.onclick = function () { go('books'); }; h.appendChild(b); v.appendChild(h);
+    var st = el('div', '', 'stats'); v.appendChild(st);
+    [['—', 'หนังสือทั้งหมด'], ['—', 'ว่างให้ยืม'], ['—', 'ถูกยืมอยู่']].forEach(function (s) { add(st, add(el('div', '', 'stat'), el('b', s[0]), el('span', s[1]))); });
+    call('getBooks', [], function (rows) {
+      if (current !== 'home') return;
+      var free = rows.filter(function (x) { return x.available; }).length, n = st.children;
+      n[0].firstChild.textContent = rows.length; n[1].firstChild.textContent = free; n[2].firstChild.textContent = rows.length - free;
+    }, null, function () {});
+    if (!session) { add(v, el('h3', 'เริ่มต้นใช้งาน', 'name'), add(el('div', '', 'steps'),
+      add(el('div', '', 'card'), el('b', '1. สมัครสมาชิก'), el('div', 'กรอกข้อมูลเพียงไม่กี่ช่อง', 'meta')),
+      add(el('div', '', 'card'), el('b', '2. เลือกหนังสือที่ว่าง'), el('div', 'ดูสถานะได้ทันทีโดยไม่ต้องล็อกอิน', 'meta')),
+      add(el('div', '', 'card'), el('b', '3. ยืมและคืนในไม่กี่แตะ'), el('div', 'ดูประวัติย้อนหลังได้ตลอด', 'meta')))); }
   },
-  books: function () { list('รายการหนังสือทั้งหมด', 'getBooks', [], function (b) { return bookCard(b, session && session.role === 'member'); }, 'ยังไม่มีหนังสือ'); },
-  borrow: function () { list('ยืมหนังสือ', 'getBooks', [], function (b) { return b.available && bookCard(b, true); }, 'ไม่มีหนังสือว่าง'); },
+  books: function () {
+    head('รายการหนังสือทั้งหมด', 'ค้นหาจากชื่อ ผู้แต่ง หรือหมวดหมู่');
+    var tb = el('div', '', 'toolbar'), sr = el('div', '', 'search'), q = el('input'), seg = el('div', '', 'seg');
+    q.type = 'search'; q.placeholder = 'ค้นหาหนังสือ...'; q.setAttribute('aria-label', 'ค้นหาหนังสือ'); q.maxLength = 100;
+    add(sr, icon('search'), q);
+    var mode = 'all', all = [], area = el('div');
+    [['all', 'ทั้งหมด'], ['free', 'ว่าง']].forEach(function (m) {
+      var b = el('button', m[1]); b.type = 'button'; if (m[0] === mode) b.className = 'on';
+      b.onclick = function () { mode = m[0]; Array.prototype.forEach.call(seg.children, function (x) { x.className = ''; }); b.className = 'on'; draw(); };
+      seg.appendChild(b);
+    });
+    add(tb, sr, seg); $('view').appendChild(tb); $('view').appendChild(area);
+    var canBorrow = session && session.role === 'member', isAdmin = session && session.role === 'admin';
+    function draw() {
+      var k = q.value.trim().toLowerCase();
+      area.textContent = '';
+      grid(area, all.filter(function (b) {
+        return (mode === 'all' || b.available) && (!k || (b.title + ' ' + b.author + ' ' + b.category).toLowerCase().indexOf(k) > -1);
+      }), function (b) { return bookCard(b, canBorrow, isAdmin); }, 'ไม่พบหนังสือที่ตรงกับเงื่อนไข');
+    }
+    q.oninput = draw;
+    load('getBooks', [], function (slot, rows) { all = rows; slot.remove(); draw(); });
+  },
+  borrow: function () { head('ยืมหนังสือ', 'เลือกเล่มที่ว่างแล้วกดยืม'); load('getBooks', [], function (s, rows) { grid(s, rows, function (b) { return b.available && bookCard(b, true); }, 'ขณะนี้ไม่มีหนังสือว่าง'); }); },
   'return': function () {
-    list('คืนหนังสือ', 'getMyLoans', [session.token], function (l) {
-      if (l.return_date) return null;
-      var c = loanCard(l), b = el('button', 'คืนหนังสือ');
-      b.onclick = function () {
-        if (!confirm('ยืนยันการคืน "' + l.title + '" ?')) return;
-        call('returnBook', [session.token, l.id], function (m) { go('return'); message(m, true); }, b);
-      };
-      c.appendChild(b); return c;
-    }, 'ไม่มีหนังสือที่ต้องคืน');
+    head('คืนหนังสือ', 'รายการที่คุณยืมอยู่ตอนนี้');
+    load('getMyLoans', [session.token], function (s, rows) {
+      grid(s, rows, function (l) {
+        if (l.return_date) return null;
+        var c = loanCard(l), b = el('button', 'คืนหนังสือ', 'btn sm'), a = el('div', '', 'actions');
+        b.onclick = function () {
+          confirmBox('ยืนยันการคืน', '"' + l.title + '"', function () {
+            call('returnBook', [session.token, l.id], function (m) { go('return'); message(m, true); }, b);
+          });
+        };
+        add(a, b); c.appendChild(a); return c;
+      }, 'ไม่มีหนังสือที่ต้องคืน');
+    });
   },
-  history: function () { list('ประวัติการยืมคืน', 'getMyLoans', [session.token], function (l) { return loanCard(l); }, 'ยังไม่มีประวัติ'); },
+  history: function () { head('ประวัติการยืมคืน', 'รายการล่าสุดอยู่ด้านบน'); load('getMyLoans', [session.token], function (s, rows) { grid(s, rows, function (l) { return loanCard(l); }, 'ยังไม่มีประวัติการยืม'); }); },
   register: function () {
-    form('สมัครสมาชิก', [['username', 'ชื่อผู้ใช้ (a-z 0-9 _)', 'text', true, 30], ['password', 'รหัสผ่าน (8 ตัวขึ้นไป)', 'password', true, 64],
-      ['full_name', 'ชื่อ-นามสกุล'], ['email', 'อีเมล', 'email'], ['phone', 'เบอร์โทร (ไม่บังคับ)', 'tel', false, 10]], 'สมัครสมาชิก', function (d, b) {
+    form('สมัครสมาชิก', 'สมัครฟรีเพื่อยืมหนังสือ', [['username', 'ชื่อผู้ใช้ (a-z, 0-9, _)', 'text', true, 30, 'username'], ['password', 'รหัสผ่าน (8 ตัวขึ้นไป)', 'password', true, 64, 'new-password'],
+      ['full_name', 'ชื่อ-นามสกุล', 'text', true, 100, 'name'], ['email', 'อีเมล', 'email', true, 100, 'email'], ['phone', 'เบอร์โทร (ไม่บังคับ)', 'tel', false, 10, 'tel']], 'สมัครสมาชิก', function (d, b) {
       call('register', [d], function (m) { go('login'); message(m, true); }, b);
     });
   },
-  login: function () { loginPage('member', 'เข้าสู่ระบบสมาชิก'); },
-  admin: function () { loginPage('admin', 'เข้าสู่ระบบผู้ดูแลระบบ'); },
-  members: function () { list('ข้อมูลสมาชิก', 'getMembers', [session.token], function (m) { return card([m.name, 'ชื่อผู้ใช้: ' + m.username, 'อีเมล: ' + m.email, 'โทร: ' + (m.phone || '-'), 'สมัครเมื่อ: ' + m.created]); }, 'ยังไม่มีสมาชิก'); },
+  login: function () { loginPage('member', 'เข้าสู่ระบบสมาชิก', 'ยินดีต้อนรับกลับ'); },
+  admin: function () { loginPage('admin', 'เข้าสู่ระบบผู้ดูแลระบบ', 'สำหรับเจ้าหน้าที่ห้องสมุดเท่านั้น'); },
+  members: function () { head('ข้อมูลสมาชิก'); load('getMembers', [session.token], function (s, rows) { s.appendChild(el('p', 'สมาชิกทั้งหมด ' + rows.length + ' คน', 'page-sub')); grid(s, rows, personCard, 'ยังไม่มีสมาชิก'); }); },
   addbook: function () {
-    form('เพิ่มรายการหนังสือ', [['title', 'ชื่อหนังสือ', 'text', true, 200], ['author', 'ผู้แต่ง'], ['category', 'หมวดหมู่', 'text', false, 50]], 'บันทึก', function (d, b, f) {
+    form('เพิ่มรายการหนังสือ', 'หนังสือใหม่จะแสดงเป็น "ว่าง" ทันที', [['title', 'ชื่อหนังสือ', 'text', true, 200], ['author', 'ผู้แต่ง', 'text', true, 100], ['category', 'หมวดหมู่ (ไม่บังคับ)', 'text', false, 50]], 'บันทึก', function (d, b, f) {
       call('addBook', [session.token, d], function (m) { f.reset(); message(m, true); }, b);
     });
   },
-  borrowed: function () { list('หนังสือที่ถูกยืม', 'getBorrowed', [session.token], function (l) { return loanCard(l, true); }, 'ไม่มีหนังสือที่ถูกยืม'); }
+  borrowed: function () { head('หนังสือที่ถูกยืม'); load('getBorrowed', [session.token], function (s, rows) { s.appendChild(el('p', 'กำลังถูกยืม ' + rows.length + ' เล่ม', 'page-sub')); grid(s, rows, function (l) {
+    var c = loanCard(l, true), a = el('div', '', 'actions'), eb = el('button', 'แก้ไขกำหนดคืน', 'btn ghost sm'), db = el('button', 'ลบรายการ', 'btn danger sm');
+    eb.onclick = function () {
+      formBox('แก้ไขกำหนดคืน', [['due', 'กำหนดคืน', 'date', true, 10, null, l.due_date]], 'บันทึก', function (d, b, close) {
+        call('updateLoanDue', [session.token, l.id, d.due], function (m) { close(); go('borrowed'); message(m, true); }, b);
+      });
+    };
+    db.onclick = function () {
+      confirmBox('ลบรายการยืม?', '"' + l.title + '" ของ ' + l.borrower + ' จะถูกลบ และหนังสือจะกลับเป็นสถานะว่าง', function () {
+        call('deleteLoan', [session.token, l.id], function (m) { go('borrowed'); message(m, true); }, db);
+      });
+    };
+    add(a, eb, db); c.appendChild(a); return c;
+  }, 'ไม่มีหนังสือที่ถูกยืม'); }); }
 };
 go('home');
 </script>
