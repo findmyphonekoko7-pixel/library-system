@@ -207,3 +207,55 @@ function getBorrowed(token) {
   auth_(token, 'admin');
   return loanView_(rows_('Loans').filter(function (l) { return !l.return_date; }));
 }
+
+/* ---------- แก้ไข/ลบ (ผู้ดูแลระบบ) ---------- */
+function updateBook(token, bookId, f) {
+  auth_(token, 'admin');
+  var v = { title: text_(f.title, 'ชื่อหนังสือ', 200, true), author: text_(f.author, 'ชื่อผู้แต่ง', 100, true), category: text_(f.category, 'หมวดหมู่', 50, false) };
+  return locked_(function () {
+    var b = rows_('Books').filter(function (r) { return r.book_id === String(bookId); })[0];
+    if (!b) throw new Error('ไม่พบหนังสือ');
+    write_(sheet_('Books'), b._row, TABLES.Books.map(function (c) { return v[c] !== undefined ? v[c] : b[c]; }));
+    return 'แก้ไขหนังสือสำเร็จ';
+  });
+}
+
+function deleteBook(token, bookId) {
+  auth_(token, 'admin');
+  return locked_(function () {
+    var id = String(bookId);
+    var b = rows_('Books').filter(function (r) { return r.book_id === id; })[0];
+    if (!b) throw new Error('ไม่พบหนังสือ');
+    var loans = rows_('Loans').filter(function (l) { return l.book_id === id; });
+    if (loans.some(function (l) { return !l.return_date; })) throw new Error('หนังสือเล่มนี้กำลังถูกยืม ลบไม่ได้ กรุณารอให้คืนก่อน');
+    // ลบประวัติการยืมของเล่มนี้ก่อน (จากแถวล่างขึ้นบน เพื่อไม่ให้เลขแถวเลื่อน)
+    loans.sort(function (a, c) { return c._row - a._row; }).forEach(function (l) { sheet_('Loans').deleteRow(l._row); });
+    sheet_('Books').deleteRow(b._row);
+    return 'ลบหนังสือสำเร็จ';
+  });
+}
+
+function updateLoanDue(token, loanId, dueDate) {
+  auth_(token, 'admin');
+  var d = String(dueDate || '');
+  var valid = /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
+  if (!valid) throw new Error('รูปแบบวันที่ไม่ถูกต้อง');
+  return locked_(function () {
+    var l = rows_('Loans').filter(function (r) { return r.loan_id === String(loanId); })[0];
+    if (!l) throw new Error('ไม่พบรายการยืมนี้');
+    if (l.return_date) throw new Error('รายการนี้คืนแล้ว แก้ไขกำหนดคืนไม่ได้');
+    if (d < l.borrow_date) throw new Error('กำหนดคืนต้องไม่ก่อนวันที่ยืม (' + l.borrow_date + ')');
+    write_(sheet_('Loans'), l._row, TABLES.Loans.map(function (c) { return c === 'due_date' ? d : l[c]; }));
+    return 'แก้ไขกำหนดคืนสำเร็จ';
+  });
+}
+
+function deleteLoan(token, loanId) {
+  auth_(token, 'admin');
+  return locked_(function () {
+    var l = rows_('Loans').filter(function (r) { return r.loan_id === String(loanId); })[0];
+    if (!l) throw new Error('ไม่พบรายการยืมนี้');
+    sheet_('Loans').deleteRow(l._row);
+    return 'ลบรายการยืมสำเร็จ หนังสือเล่มนี้กลับเป็นสถานะว่าง';
+  });
+}
